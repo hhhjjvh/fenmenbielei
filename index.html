@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#a9cf7f">
+  <title>分门别类 · 卡牌分类小游戏</title>
+  <meta name="description" content="把卡牌按主题分门别类，600 多关等你挑战，点开就能玩。">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://hhhjjvh.github.io/fenmenbielei/">
+  <meta property="og:title" content="分门别类 · 卡牌分类小游戏">
+  <meta property="og:description" content="把卡牌按主题分门别类，600 多关等你挑战，点开就能玩。">
+  <meta property="og:image" content="https://hhhjjvh.github.io/fenmenbielei/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="分门别类 · 卡牌分类小游戏">
+  <meta name="twitter:description" content="把卡牌按主题分门别类，600 多关等你挑战，点开就能玩。">
+  <meta name="twitter:image" content="https://hhhjjvh.github.io/fenmenbielei/og.jpg">
+  <link rel="icon" href="favicon.ico">
+  <style>
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #2f3b2a; overscroll-behavior: none; }
+    body { display: flex; align-items: center; justify-content: center; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; font-family: "PingFang SC", "Microsoft YaHei", sans-serif; }
+    #stage { position: relative; overflow: hidden; background: #b5d98c; }
+    #unity-canvas { display: block; width: 100%; height: 100%; outline: none; touch-action: none; }
+    #loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; box-sizing: border-box; text-align: center; color: #3d4a2c; background: #b5d98c; }
+    #loading h1 { margin: 0; font-size: 34px; letter-spacing: .12em; }
+    #bar { width: 70%; height: 12px; border-radius: 6px; background: rgba(61,74,44,.2); overflow: hidden; }
+    #fill { width: 0; height: 100%; background: #6a9a2f; transition: width .2s; }
+    #status { margin: 0; font-size: 14px; line-height: 1.6; }
+    button { font: inherit; cursor: pointer; border: 0; }
+    #retry { display: none; padding: 10px 22px; border-radius: 10px; background: #6a9a2f; color: #fff; font-weight: 700; }
+    #tools { position: fixed; right: 16px; bottom: 16px; display: none; flex-direction: column; gap: 8px; }
+    #tools button { padding: 8px 14px; border-radius: 8px; background: rgba(255,255,255,.14); color: #f1f5e8; font-size: 14px; }
+    #tools button:hover { background: rgba(255,255,255,.26); }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="unity-canvas" tabindex="-1"></canvas>
+    <div id="loading">
+      <h1>分门别类</h1>
+      <div id="bar"><div id="fill"></div></div>
+      <p id="status">正在加载 0%</p>
+      <button id="retry" onclick="location.reload()">重新加载</button>
+    </div>
+  </div>
+  <div id="tools">
+    <button id="fullscreen">全屏</button>
+    <button id="share">分享到 X</button>
+  </div>
+  <script>
+    var stage = document.getElementById("stage");
+    var canvas = document.getElementById("unity-canvas");
+    var loading = document.getElementById("loading");
+    var fill = document.getElementById("fill");
+    var statusEl = document.getElementById("status");
+    var tools = document.getElementById("tools");
+    var mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+
+    // Keep the portrait layout: fill phones, letterbox wider screens.
+    function fit() {
+      var w = window.innerWidth, h = window.innerHeight;
+      var ratio = Math.min(Math.max(w / h, 0.42), 9 / 19.5);
+      var cw = Math.min(w, h * ratio), ch = Math.min(h, cw / ratio);
+      stage.style.width = Math.round(cw) + "px";
+      stage.style.height = Math.round(ch) + "px";
+      tools.style.display = (!mobile && w - cw > 260) ? "flex" : "none";
+    }
+    window.addEventListener("resize", fit);
+    fit();
+
+    function fail(msg) {
+      console.error(msg);
+      loading.style.display = "flex";
+      document.getElementById("bar").style.display = "none";
+      statusEl.textContent = "游戏加载失败，请检查网络后重试，或换用系统浏览器打开。";
+      document.getElementById("retry").style.display = "block";
+    }
+
+    var config = {
+      dataUrl: "Build/MSFP.data",
+      frameworkUrl: "Build/MSFP.framework.js",
+      codeUrl: "Build/MSFP.wasm",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "JiuJiKeJi",
+      productName: "分门别类",
+      productVersion: "1.0",
+      showBanner: function (msg, type) { if (type === "error") fail(msg); else console.warn(msg); }
+    };
+    if (mobile) config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+
+    document.getElementById("share").onclick = function () {
+      var url = location.origin + location.pathname;
+      window.open("https://x.com/intent/post?text=" + encodeURIComponent("来玩《分门别类》，600 多关卡牌分类挑战！") + "&url=" + encodeURIComponent(url), "_blank", "noopener");
+    };
+    document.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+    var script = document.createElement("script");
+    script.src = "Build/MSFP.loader.js";
+    script.onerror = function () { fail("loader failed"); };
+    script.onload = function () {
+      createUnityInstance(canvas, config, function (p) {
+        var pct = Math.round(p * 100);
+        fill.style.width = pct + "%";
+        statusEl.textContent = "正在加载 " + pct + "%";
+      }).then(function (game) {
+        loading.style.display = "none";
+        canvas.focus();
+        document.getElementById("fullscreen").onclick = function () { if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); canvas.focus(); };
+      }).catch(fail);
+    };
+    document.body.appendChild(script);
+  </script>
+</body>
+</html>
